@@ -226,6 +226,18 @@ h2 {
   margin: -10px 0 18px;
 }
 
+.save-status {
+  transition: color 0.15s ease;
+}
+
+.save-status[data-state='saved'] {
+  color: var(--accent);
+}
+
+.save-status-error {
+  color: var(--danger);
+}
+
 /* ─────────────────────────── Баннер черновика ─────────────────────────── */
 
 .banner {

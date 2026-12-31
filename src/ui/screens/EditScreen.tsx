@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { Component, DraftItem } from '../../data/types';
 import {
   getDraftOrCreate,
@@ -15,6 +15,19 @@ import { navigate } from '../useHashRoute';
 const COMMENT_MAX_LENGTH = 2000;
 const EMPTY_ITEM: DraftItem = { score: null, comment: '' };
 
+const SAVE_DEBOUNCE_MS = 350;
+const SAVE_MAX_WAIT_MS = 1200;
+
+type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
+
+const SAVE_STATE_TEXT: Record<SaveState, string> = {
+  idle: 'Черновик сохраняется автоматически',
+  dirty: 'Есть несохранённые изменения…',
+  saving: 'Сохраняем черновик…',
+  saved: 'Черновик сохранён',
+  error: 'Не удалось сохранить черновик',
+};
+
 export function EditScreen() {
   const components = useComponents();
   const [items, setItems] = useState<Record<string, DraftItem>>({});
@@ -24,10 +37,108 @@ export function EditScreen() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>('idle');
 
-  // Очередь автосохранений: клик «Сохранить версию» дождётся её завершения.
-  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const initializedRef = useRef(false);
+
+  // Отложенные правки (коалесценция): последняя правка по каждой сфере + последняя заметка.
+  const pendingItemsRef = useRef<Map<string, Partial<DraftItem>>>(new Map());
+  const pendingNoteRef = useRef<string | null>(null);
+
+  // Цепочка flush-ов: flush-ы не выполняются параллельно.
+  const flushChainRef = useRef<Promise<void>>(Promise.resolve());
+  const debounceTimerRef = useRef<number | null>(null);
+  const maxWaitTimerRef = useRef<number | null>(null);
+  const burstStartRef = useRef<number | null>(null);
+
+  function clearSaveTimers() {
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    if (maxWaitTimerRef.current !== null) {
+      window.clearTimeout(maxWaitTimerRef.current);
+      maxWaitTimerRef.current = null;
+    }
+  }
+
+  const doFlush = useCallback(async () => {
+    // Снимок отложенного: новые правки во время записи уйдут в следующий батч.
+    const itemPatches = new Map(pendingItemsRef.current);
+    const notePatch = pendingNoteRef.current;
+    pendingItemsRef.current = new Map();
+    pendingNoteRef.current = null;
+    burstStartRef.current = null;
+
+    if (itemPatches.size === 0 && notePatch === null) {
+      return;
+    }
+
+    setSaveState('saving');
+    try {
+      for (const [componentId, patch] of itemPatches) {
+        await saveDraftItem(componentId, patch);
+      }
+      if (notePatch !== null) {
+        await saveDraftNote(notePatch);
+      }
+      setSaveState('saved');
+      setSaveError(null);
+    } catch (error) {
+      // Вернуть несохранённое: повторная попытка при следующем изменении или «Сохранить версию».
+      // Более свежие правки, сделанные во время записи, важнее и не перезаписываются.
+      for (const [componentId, patch] of itemPatches) {
+        pendingItemsRef.current.set(componentId, {
+          ...patch,
+          ...pendingItemsRef.current.get(componentId),
+        });
+      }
+      if (notePatch !== null && pendingNoteRef.current === null) {
+        pendingNoteRef.current = notePatch;
+      }
+      setSaveState('error');
+      setSaveError(
+        error instanceof Error
+          ? `Не удалось сохранить черновик: ${error.message}`
+          : 'Не удалось сохранить черновик',
+      );
+      // Пробрасываем ошибку: «Сохранить версию» не должна сохранять устаревший черновик.
+      throw error;
+    }
+  }, []);
+
+  /** Планирует flush; если запись уже идёт — выполнится сразу после неё. */
+  const flush = useCallback((): Promise<void> => {
+    clearSaveTimers();
+    const task = flushChainRef.current
+      .catch(() => undefined)
+      .then(() => doFlush());
+    flushChainRef.current = task.catch(() => undefined);
+    return task;
+  }, [doFlush]);
+
+  const scheduleSave = useCallback(() => {
+    setSaveState((prev) => (prev === 'error' ? prev : 'dirty'));
+    const now = Date.now();
+    if (burstStartRef.current === null) {
+      burstStartRef.current = now;
+    }
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+    }
+    debounceTimerRef.current = window.setTimeout(() => {
+      debounceTimerRef.current = null;
+      // Фоновая запись: ошибка уже показана в индикаторе, необработанный reject не нужен.
+      void flush().catch(() => undefined);
+    }, SAVE_DEBOUNCE_MS);
+    if (maxWaitTimerRef.current === null) {
+      const elapsed = now - burstStartRef.current;
+      maxWaitTimerRef.current = window.setTimeout(() => {
+        maxWaitTimerRef.current = null;
+        void flush().catch(() => undefined);
+      }, Math.max(0, SAVE_MAX_WAIT_MS - elapsed));
+    }
+  }, [flush]);
 
   // StrictMode вызывает эффект дважды — повторный вызов getDraftOrCreate безопасен,
   // но локальное состояние инициализируем один раз.
@@ -48,55 +159,80 @@ export function EditScreen() {
       });
   }, [components]);
 
-  function enqueueItemSave(componentId: string, patch: Partial<DraftItem>) {
-    saveQueueRef.current = saveQueueRef.current
-      .then(() => saveDraftItem(componentId, patch))
-      .catch((error: unknown) => {
-        setSaveError(
-          error instanceof Error
-            ? `Не удалось сохранить черновик: ${error.message}`
-            : 'Не удалось сохранить черновик',
-        );
+  // Flush при скрытии вкладки/страницы и при уходе с экрана (включая «Назад» и browser back).
+  useEffect(() => {
+    const flushNow = () => {
+      void flush().catch(() => undefined);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flushNow();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', flushNow);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', flushNow);
+      // Уход с экрана: сбрасываем остаток отложенного (refs доступны в cleanup;
+      // в StrictMode dev при пустом pending flush — no-op).
+      flushNow();
+      clearSaveTimers();
+    };
+  }, [flush]);
+
+  const handleScore = useCallback(
+    (componentId: string, score: number) => {
+      setSubmitError(null);
+      setItems((prev) => ({
+        ...prev,
+        [componentId]: { ...EMPTY_ITEM, ...prev[componentId], score },
+      }));
+      pendingItemsRef.current.set(componentId, {
+        ...pendingItemsRef.current.get(componentId),
+        score,
       });
-  }
+      scheduleSave();
+    },
+    [scheduleSave],
+  );
 
-  function setScore(componentId: string, score: number) {
-    setSubmitError(null);
-    setItems((prev) => ({
-      ...prev,
-      [componentId]: { ...EMPTY_ITEM, ...prev[componentId], score },
-    }));
-    enqueueItemSave(componentId, { score });
-  }
-
-  function setComment(componentId: string, comment: string) {
-    setSubmitError(null);
-    setItems((prev) => ({
-      ...prev,
-      [componentId]: { ...EMPTY_ITEM, ...prev[componentId], comment },
-    }));
-    enqueueItemSave(componentId, { comment });
-  }
-
-  function setNoteValue(value: string) {
-    setSubmitError(null);
-    setNote(value);
-    saveQueueRef.current = saveQueueRef.current
-      .then(() => saveDraftNote(value))
-      .catch((error: unknown) => {
-        setSaveError(
-          error instanceof Error
-            ? `Не удалось сохранить черновик: ${error.message}`
-            : 'Не удалось сохранить черновик',
-        );
+  const handleComment = useCallback(
+    (componentId: string, comment: string) => {
+      setSubmitError(null);
+      setItems((prev) => ({
+        ...prev,
+        [componentId]: { ...EMPTY_ITEM, ...prev[componentId], comment },
+      }));
+      pendingItemsRef.current.set(componentId, {
+        ...pendingItemsRef.current.get(componentId),
+        comment,
       });
-  }
+      scheduleSave();
+    },
+    [scheduleSave],
+  );
 
-  async function handleSaveVersion() {
+  const handleNote = useCallback(
+    (value: string) => {
+      setSubmitError(null);
+      setNote(value);
+      pendingNoteRef.current = value;
+      scheduleSave();
+    },
+    [scheduleSave],
+  );
+
+  const handleSaveVersion = useCallback(async () => {
     setSaving(true);
     setSubmitError(null);
     try {
-      await saveQueueRef.current;
+      // Немедленный flush всего отложенного (дождавшись текущего flush-а),
+      // затем сохранение версии. flush вернёт несохранённое в pending при ошибке
+      // и пробросит её — версия не сохранится.
+      await flush();
+      // Если пользователь успел что-то дописать во время записи — сохраняем и это.
+      if (pendingItemsRef.current.size > 0 || pendingNoteRef.current !== null) {
+        await flush();
+      }
       await saveNewVersion();
       navigate('#/wheel');
     } catch (error) {
@@ -114,7 +250,7 @@ export function EditScreen() {
     } finally {
       setSaving(false);
     }
-  }
+  }, [components, flush, items]);
 
   if (!components || !ready) {
     return <Loading />;
@@ -137,7 +273,12 @@ export function EditScreen() {
     <>
       <BackLink />
       <h1>Новая версия</h1>
-      <p className="screen-subtitle">Черновик сохраняется автоматически</p>
+      <p
+        className={`screen-subtitle save-status${saveState === 'error' ? ' save-status-error' : ''}`}
+        data-state={saveState}
+      >
+        {SAVE_STATE_TEXT[saveState]}
+      </p>
 
       <div>
         <label className="field-label" htmlFor="draft-note">
@@ -150,7 +291,7 @@ export function EditScreen() {
           value={note}
           maxLength={NOTE_MAX_LENGTH}
           placeholder="Например, «Январь 2027»"
-          onChange={(event) => setNoteValue(event.target.value)}
+          onChange={(event) => handleNote(event.target.value)}
         />
         <div className="char-counter">
           {note.length}/{NOTE_MAX_LENGTH}
@@ -162,8 +303,8 @@ export function EditScreen() {
           key={component.id}
           component={component}
           item={items[component.id] ?? EMPTY_ITEM}
-          onScore={(score) => setScore(component.id, score)}
-          onComment={(comment) => setComment(component.id, comment)}
+          onScore={handleScore}
+          onComment={handleComment}
         />
       ))}
 
@@ -196,7 +337,7 @@ function BackLink() {
   );
 }
 
-function SphereCard({
+const SphereCard = memo(function SphereCard({
   component,
   item,
   onScore,
@@ -204,8 +345,8 @@ function SphereCard({
 }: {
   component: Component;
   item: DraftItem;
-  onScore: (score: number) => void;
-  onComment: (comment: string) => void;
+  onScore: (componentId: string, score: number) => void;
+  onComment: (componentId: string, comment: string) => void;
 }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -230,7 +371,7 @@ function SphereCard({
             role="radio"
             aria-checked={item.score === score}
             className="score-btn"
-            onClick={() => onScore(score)}
+            onClick={() => onScore(component.id, score)}
           >
             {score}
           </button>
@@ -249,9 +390,9 @@ function SphereCard({
         placeholder="Коротко: что радует, что хочется изменить…"
         onChange={(event) => {
           autoResize(event.currentTarget);
-          onComment(event.target.value);
+          onComment(component.id, event.target.value);
         }}
       />
     </div>
   );
-}
+});
