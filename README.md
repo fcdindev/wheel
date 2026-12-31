@@ -6,6 +6,10 @@
 и брать за основу новой. Данные хранятся **только на устройстве** (IndexedDB в браузере),
 приложение не отправляет их в интернет и работает офлайн после первой загрузки.
 
+**Опубликованная версия:** https://fcdindev.github.io/wheel/ — открывается на телефоне по HTTPS
+и устанавливается как PWA. Каждый пуш в `main` автоматически пересобирается и выкладывается
+на GitHub Pages workflow-файлом `.github/workflows/deploy.yml`.
+
 ## Возможности
 
 - **Колесо** — радар из 8 осей, средний балл, дельты к предыдущей версии, комментарии.
@@ -49,26 +53,39 @@ npm.cmd run typecheck      # только проверка типов
 npm.cmd run icons          # перегенерировать иконки из scripts/generate-icons.mjs
 ```
 
+База приложения задаётся переменной `VITE_BASE` (по умолчанию `/` — локальный запуск и корень
+домена). Для GitHub Pages проекта сборка идёт с `VITE_BASE=/wheel/`:
+
+```powershell
+$env:VITE_BASE='/wheel/'; npm.cmd run build; npm.cmd run preview   # http://localhost:4173/wheel/
+Remove-Item Env:VITE_BASE
+```
+
+В workflow деплоя `VITE_BASE=/wheel/` уже задан; манифест, service worker и пути к ассетам
+подстраиваются под базу автоматически.
+
 ## Как установить на телефон
 
 PWA устанавливается и работает офлайн только по **HTTPS** (или на `localhost`). Открытие по
 локальной сети `http://192.168.x.x:4173` с телефона покажет приложение, но установка и офлайн
 там не сработают: браузеры не включают service worker на HTTP-адресах, кроме localhost.
-Варианты:
 
-1. **Статический хостинг с HTTPS (рекомендуется).** Соберите `npm.cmd run build` и выложите
-   содержимое `dist/` на любой статический хостинг: Cloudflare Pages, Netlify, Vercel,
-   GitHub Pages и т. п. Маршрутизация хешевая, поэтому правила rewrite не нужны; сайт должен
-   лежать в корне домена. Откройте адрес на телефоне:
+1. **GitHub Pages (уже настроено).** Откройте на телефоне https://fcdindev.github.io/wheel/:
    - **Android (Chrome):** меню ⋮ → «Установить приложение» (или «Добавить на главный экран»).
    - **iPhone (Safari):** «Поделиться» → «На экран “Домой”».
    После установки приложение открывается с домашнего экрана в полноэкранном режиме и работает
    без интернета. Данные хранятся на телефоне.
-2. **Временная HTTPS-ссылка на ПК** (если не хочется хостинг): запустите `npm.cmd run preview`
-   и откройте туннель, например `cloudflared tunnel --url http://localhost:4173` (или аналог),
-   затем откройте полученный HTTPS-адрес на телефоне и установите приложение. Пока туннель
-   закрыт, первый запуск на телефоне невозможен; после установки и первой загрузки приложение
-   работает офлайн, данные остаются на телефоне.
+
+   Деплой на GitHub Pages: в репозитории `Settings → Pages → Build and deployment → Source`
+   выбрано `GitHub Actions`; workflow `.github/workflows/deploy.yml` на каждый пуш в `main`
+   прогоняет тесты, собирает проект с `VITE_BASE=/wheel/` и публикует `dist/`.
+2. **Свой статический хостинг с HTTPS.** Соберите `npm.cmd run build` (база `/` подходит для
+   корня домена; для подкаталога задайте `VITE_BASE=/имя-подкаталога/`) и выложите `dist/`
+   на Cloudflare Pages, Netlify, Vercel и т. п. Маршрутизация хешевая, rewrite-правила не нужны.
+3. **Временная HTTPS-ссылка на ПК:** запустите `npm.cmd run preview` и откройте туннель,
+   например `cloudflared tunnel --url http://localhost:4173`, затем откройте HTTPS-адрес на
+   телефоне. Пока туннель закрыт, первый запуск невозможен; после установки приложение работает
+   офлайн, данные остаются на телефоне.
 
 ## Данные и резервная копия
 
@@ -88,8 +105,9 @@ PWA устанавливается и работает офлайн только
 
 ```
 balance-wheel/
+├─ .github/workflows/deploy.yml — CI/CD: тесты, сборка с VITE_BASE=/wheel/, деплой на GitHub Pages
 ├─ index.html                 — оболочка, мета-теги PWA
-├─ vite.config.ts             — Vite, React, VitePWA (manifest, service worker), Vitest
+├─ vite.config.ts             — Vite, React, VitePWA (manifest, service worker), Vitest, base из VITE_BASE
 ├─ public/                    — favicon.svg, apple-touch-icon.png, icons/icon-192|512|maskable-512.png
 ├─ scripts/generate-icons.mjs — генератор иконок (sharp)
 ├─ docs/SPEC.md               — продуктовая и техническая спецификация

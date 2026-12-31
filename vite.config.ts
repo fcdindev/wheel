@@ -1,8 +1,17 @@
+import process from 'node:process';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// База приложения:
+//  - '/'       — локальная разработка/предпросмотр и корень домена (по умолчанию);
+//  - '/wheel/' — GitHub Pages для проекта https://fcdindev.github.io/wheel/.
+// В workflow деплоя (GitHub Actions) задаётся переменная окружения VITE_BASE=/wheel/.
+const rawBase = process.env.VITE_BASE || '/';
+const appBase = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+
 export default defineConfig({
+  base: appBase,
   plugins: [
     react(),
     VitePWA({
@@ -13,8 +22,8 @@ export default defineConfig({
         short_name: 'Баланс',
         description: 'Личное колесо баланса: 8 сфер жизни, оценки 1–10, заметки и история версий.',
         lang: 'ru',
-        start_url: '/',
-        scope: '/',
+        start_url: appBase,
+        scope: appBase,
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#F3F1EC',
