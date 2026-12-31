@@ -1,0 +1,861 @@
+/* ─────────────────────────── Палитра и темы ─────────────────────────── */
+
+:root {
+  color-scheme: light dark;
+  --background: #f3f1ec;
+  --surface: #ffffff;
+  --ink: #18211f;
+  --muted: #66716d;
+  --border: #e4e0d8;
+  --accent: #167a5b;
+  --accent-soft: #dcefe7;
+  --accent-contrast: #ffffff;
+  --danger: #c2453d;
+  --danger-soft: rgba(194, 69, 61, 0.08);
+  --warning: #b7791f;
+  --overlay: rgba(24, 33, 31, 0.45);
+  --shadow: 0 1px 2px rgba(24, 33, 31, 0.05), 0 4px 16px rgba(24, 33, 31, 0.06);
+  --radius: 16px;
+  --radius-sm: 12px;
+  --nav-height: 62px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0f1513;
+    --surface: #17201d;
+    --ink: #e9efea;
+    --muted: #93a19b;
+    --border: #26332e;
+    --accent: #4cc79e;
+    --accent-soft: #17352b;
+    --accent-contrast: #0f1513;
+    --danger: #f08a80;
+    --danger-soft: rgba(240, 138, 128, 0.1);
+    --warning: #d9a040;
+    --overlay: rgba(6, 10, 9, 0.6);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 16px rgba(0, 0, 0, 0.3);
+  }
+}
+
+/* ─────────────────────────── База ─────────────────────────── */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--background);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  padding: 20px 16px calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 28px);
+}
+
+.app-main.sub {
+  padding-bottom: 8px;
+}
+
+h1 {
+  font-size: 1.55rem;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  margin: 4px 0 16px;
+}
+
+h2 {
+  font-size: 1.05rem;
+  margin: 0 0 12px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* ─────────────────────────── Карточки ─────────────────────────── */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+
+/* ─────────────────────────── Кнопки ─────────────────────────── */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.btn-soft {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.btn-outline {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--ink);
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-danger-outline {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  color: var(--danger);
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
+.btn-text {
+  background: transparent;
+  color: var(--danger);
+  border-color: transparent;
+  min-height: 44px;
+}
+
+.btn-text:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn svg {
+  flex-shrink: 0;
+}
+
+/* ─────────────────────────── Заголовки экранов и ссылки «назад» ─────────────────────────── */
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding-right: 12px;
+  margin-left: -8px;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.screen-subtitle {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: -10px 0 18px;
+}
+
+/* ─────────────────────────── Баннер черновика ─────────────────────────── */
+
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.banner-title {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.banner-text {
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin: -6px 0 0;
+}
+
+.banner-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.banner-actions .btn {
+  flex: 1;
+}
+
+/* ─────────────────────────── Пустые состояния ─────────────────────────── */
+
+.empty-state {
+  text-align: center;
+  padding: 44px 12px 24px;
+}
+
+.empty-state svg {
+  color: var(--accent);
+  opacity: 0.55;
+  margin-bottom: 8px;
+}
+
+.empty-state h2 {
+  font-size: 1.25rem;
+  margin: 8px 0 8px;
+}
+
+.empty-state p {
+  color: var(--muted);
+  max-width: 34ch;
+  margin: 0 auto 20px;
+}
+
+/* ─────────────────────────── Шапка версии ─────────────────────────── */
+
+.version-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 4px 0 2px;
+}
+
+.version-heading {
+  font-size: 1.3rem;
+  margin: 0;
+}
+
+.version-date {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.version-note {
+  margin: 2px 0 14px;
+  padding: 10px 14px;
+  background: var(--accent-soft);
+  border-radius: var(--radius-sm);
+  font-size: 0.92rem;
+}
+
+/* ─────────────────────────── График ─────────────────────────── */
+
+.chart-card {
+  padding: 10px 6px 6px;
+}
+
+.chart-card svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  padding: 2px 0 8px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 20px;
+  height: 0;
+  border-top: 3px solid var(--accent);
+  border-radius: 2px;
+}
+
+.legend-swatch.previous {
+  border-top: 2px dashed var(--muted);
+}
+
+/* ─────────────────────────── Средний балл ─────────────────────────── */
+
+.average-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.average-value {
+  font-size: 2.3rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.average-label {
+  color: var(--muted);
+  font-size: 0.82rem;
+  margin-bottom: 2px;
+}
+
+.average-delta {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-align: right;
+}
+
+/* ─────────────────────────── Список сфер ─────────────────────────── */
+
+.sphere-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sphere-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sphere-name {
+  font-weight: 600;
+}
+
+.sphere-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.score-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.delta {
+  font-weight: 600;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.delta.pos {
+  color: var(--accent);
+}
+
+.delta.neg {
+  color: var(--danger);
+}
+
+.delta.zero {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.sphere-comment {
+  margin: 8px 0 0;
+  white-space: pre-line;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.sphere-comment.placeholder {
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* ─────────────────────────── Нижняя навигация ─────────────────────────── */
+
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.bottom-nav-inner {
+  display: flex;
+  width: 100%;
+  max-width: 480px;
+}
+
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: var(--nav-height);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.15s ease;
+}
+
+.nav-item.active {
+  color: var(--accent);
+}
+
+.nav-item svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* ─────────────────────────── Загрузка ─────────────────────────── */
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 56px 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.spinner {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ─────────────────────────── Диалог ─────────────────────────── */
+
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.dialog {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  width: 100%;
+  max-width: 360px;
+}
+
+.dialog-title {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.dialog-text {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.dialog-actions .btn {
+  flex: 1;
+}
+
+/* ─────────────────────────── Редактор ─────────────────────────── */
+
+.field-label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.input,
+.textarea {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 11px 14px;
+  min-height: 44px;
+}
+
+.input:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.textarea {
+  resize: vertical;
+  line-height: 1.45;
+  overflow: hidden;
+}
+
+.char-counter {
+  text-align: right;
+  color: var(--muted);
+  font-size: 0.75rem;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sphere-card {
+  margin-top: 12px;
+  scroll-margin-top: 12px;
+}
+
+.sphere-card-title {
+  font-weight: 700;
+  font-size: 1rem;
+  margin: 0 0 10px;
+}
+
+.score-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.score-btn {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.score-btn:hover {
+  border-color: var(--accent);
+}
+
+.score-btn[aria-checked='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.score-hint {
+  color: var(--warning);
+  font-size: 0.8rem;
+  margin: 6px 0 0;
+}
+
+.comment-label {
+  display: block;
+  margin-top: 12px;
+}
+
+.comment-textarea {
+  min-height: 72px;
+}
+
+.sticky-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  margin-top: 20px;
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, var(--background) 78%, transparent);
+}
+
+.sticky-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.score-counter {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sticky-bar-row .btn {
+  flex: 1;
+}
+
+.error-text {
+  color: var(--danger);
+  font-size: 0.85rem;
+  margin: 8px 0 0;
+}
+
+.success-text {
+  color: var(--accent);
+  font-size: 0.85rem;
+  margin: 8px 0 0;
+}
+
+.error-inline {
+  color: var(--danger);
+  font-size: 0.85rem;
+  margin: 10px 0 0;
+}
+
+/* ─────────────────────────── История ─────────────────────────── */
+
+.version-card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  margin-bottom: 10px;
+  transition: border-color 0.15s ease;
+}
+
+.version-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.version-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.version-card-title {
+  font-weight: 700;
+  font-size: 1.02rem;
+}
+
+.version-card-note {
+  margin-top: 4px;
+  font-size: 0.92rem;
+}
+
+.version-card-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.version-card-avg {
+  font-variant-numeric: tabular-nums;
+}
+
+.version-card-avg b {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* ─────────────────────────── Просмотр версии ─────────────────────────── */
+
+.actions-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.not-found {
+  text-align: center;
+  padding: 48px 12px;
+}
+
+.not-found h2 {
+  font-size: 1.2rem;
+  margin-bottom: 8px;
+}
+
+/* ─────────────────────────── Настройки ─────────────────────────── */
+
+.settings-section {
+  margin-bottom: 24px;
+}
+
+.name-field {
+  margin-bottom: 10px;
+}
+
+.name-field .field-label {
+  margin-bottom: 4px;
+}
+
+.hint-text {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin: 8px 0 0;
+}
+
+.action-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.data-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0 0 4px;
+}
+
+.about-line {
+  margin: 0 0 8px;
+}
+
+.about-version {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ─────────────────────────── Мелкие экраны ─────────────────────────── */
+
+@media (max-width: 350px) {
+  .app-main {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .average-value {
+    font-size: 2rem;
+  }
+}
